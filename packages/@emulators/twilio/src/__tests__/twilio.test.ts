@@ -6,6 +6,7 @@ import {
   DEFAULT_API_KEY_SID,
   DEFAULT_MESSAGING_SERVICE_SID,
   DEFAULT_PHONE_NUMBER,
+  DEFAULT_PHONE_NUMBER_SID,
   DEFAULT_VERIFY_SERVICE_SID,
 } from "../index.js";
 import { basicAuth, createTwilioTestApp, formBody, formHeaders } from "./helpers.js";
@@ -138,6 +139,35 @@ describe("Twilio emulator", () => {
     const error = (await create.json()) as any;
     expect(error.code).toBe(20404);
     expect(getTwilioStore(setup.store).messages.all()).toHaveLength(0);
+  });
+
+  it("refuses to add a phone number already attached to another Messaging Service", async () => {
+    const create = await setup.app.request("http://localhost/messaging/v1/Services", {
+      method: "POST",
+      headers: formHeaders(),
+      body: formBody({ FriendlyName: "Second Service" }),
+    });
+    expect(create.status).toBe(201);
+    const second = (await create.json()) as any;
+
+    const attach = await setup.app.request(`http://localhost/messaging/v1/Services/${second.sid}/PhoneNumbers`, {
+      method: "POST",
+      headers: formHeaders(),
+      body: formBody({ PhoneNumberSid: DEFAULT_PHONE_NUMBER_SID }),
+    });
+    expect(attach.status).toBe(400);
+    const err = (await attach.json()) as any;
+    expect(err.code).toBe(21712);
+
+    const sameService = await setup.app.request(
+      `http://localhost/messaging/v1/Services/${DEFAULT_MESSAGING_SERVICE_SID}/PhoneNumbers`,
+      {
+        method: "POST",
+        headers: formHeaders(),
+        body: formBody({ PhoneNumberSid: DEFAULT_PHONE_NUMBER_SID }),
+      },
+    );
+    expect(sameService.status).toBe(200);
   });
 
   it("removes Messaging Service sender assignments when phone numbers are deleted", async () => {

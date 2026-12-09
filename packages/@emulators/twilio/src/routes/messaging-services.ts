@@ -92,6 +92,12 @@ export function messagingServiceRoutes({ app, store }: RouteContext): void {
       .findBy("service_sid", service.sid)
       .find((assignment) => assignment.phone_number_sid === phoneNumber.sid);
     if (existing) return c.json(formatMessagingServicePhoneNumber(existing, phoneNumber), 200);
+    const elsewhere = ts.messagingServicePhoneNumbers
+      .findBy("phone_number_sid", phoneNumber.sid)
+      .find((assignment) => assignment.service_sid !== service.sid);
+    if (elsewhere) {
+      return twilioError(c, 400, "Phone Number or Short Code is associated with another Messaging Service.", 21712);
+    }
     const assignment = ts.messagingServicePhoneNumbers.insert({
       sid: twilioSid("PN"),
       account_sid: service.account_sid,
