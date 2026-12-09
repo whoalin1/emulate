@@ -88,6 +88,7 @@ export function formatMessagingService(service: TwilioMessagingService): Record<
     friendly_name: service.friendly_name,
     inbound_request_url: service.inbound_request_url,
     status_callback: service.status_callback,
+    fallback_url: service.fallback_url,
     date_created: service.created_at,
     date_updated: service.updated_at,
     url: `https://messaging.twilio.com/v1/Services/${service.sid}`,

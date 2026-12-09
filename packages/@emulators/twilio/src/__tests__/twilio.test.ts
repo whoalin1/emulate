@@ -140,6 +140,23 @@ describe("Twilio emulator", () => {
     expect(getTwilioStore(setup.store).messages.all()).toHaveLength(0);
   });
 
+  it("round-trips Messaging Service fallbackUrl through update and fetch", async () => {
+    const update = await setup.app.request(`http://localhost/messaging/v1/Services/${DEFAULT_MESSAGING_SERVICE_SID}`, {
+      method: "POST",
+      headers: formHeaders(),
+      body: formBody({ FallbackUrl: "https://example.test/fallback" }),
+    });
+    expect(update.status).toBe(200);
+    const updated = (await update.json()) as any;
+    expect(updated.fallback_url).toBe("https://example.test/fallback");
+
+    const fetch = await setup.app.request(`http://localhost/messaging/v1/Services/${DEFAULT_MESSAGING_SERVICE_SID}`, {
+      headers: { Authorization: basicAuth() },
+    });
+    const fetched = (await fetch.json()) as any;
+    expect(fetched.fallback_url).toBe("https://example.test/fallback");
+  });
+
   it("removes Messaging Service sender assignments when phone numbers are deleted", async () => {
     const ts = getTwilioStore(setup.store);
     const number = ts.phoneNumbers.findOneBy("phone_number", DEFAULT_PHONE_NUMBER)!;

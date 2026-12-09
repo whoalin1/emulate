@@ -66,6 +66,7 @@ export interface TwilioSeedConfig {
     phone_numbers?: string[];
     status_callback?: string;
     inbound_request_url?: string;
+    fallback_url?: string;
   }>;
   verify_services?: Array<{
     sid?: string;
@@ -234,12 +235,14 @@ export function seedFromConfig(store: Store, _baseUrl: string, config: TwilioSee
         friendly_name: serviceCfg.friendly_name,
         inbound_request_url: serviceCfg.inbound_request_url ?? null,
         status_callback: serviceCfg.status_callback ?? null,
+        fallback_url: serviceCfg.fallback_url ?? null,
       });
     } else {
       service = ts.messagingServices.update(service.id, {
         friendly_name: serviceCfg.friendly_name,
         inbound_request_url: serviceCfg.inbound_request_url ?? service.inbound_request_url,
         status_callback: serviceCfg.status_callback ?? service.status_callback,
+        fallback_url: serviceCfg.fallback_url ?? service.fallback_url,
       })!;
     }
     for (const numberRef of serviceCfg.phone_numbers ?? []) {

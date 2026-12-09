@@ -109,6 +109,7 @@ export interface TwilioMessagingService extends Entity {
   friendly_name: string;
   inbound_request_url: string | null;
   status_callback: string | null;
+  fallback_url: string | null;
 }
 
 export interface TwilioMessagingServicePhoneNumber extends Entity {

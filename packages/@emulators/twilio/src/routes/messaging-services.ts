@@ -33,6 +33,7 @@ export function messagingServiceRoutes({ app, store }: RouteContext): void {
       friendly_name: friendlyName,
       inbound_request_url: bodyString(body, "InboundRequestUrl") ?? null,
       status_callback: bodyString(body, "StatusCallback") ?? null,
+      fallback_url: bodyString(body, "FallbackUrl") ?? null,
     });
     return c.json(formatMessagingService(service), 201);
   });
@@ -51,6 +52,7 @@ export function messagingServiceRoutes({ app, store }: RouteContext): void {
       friendly_name: bodyString(body, "FriendlyName") ?? service.friendly_name,
       inbound_request_url: bodyString(body, "InboundRequestUrl") ?? service.inbound_request_url,
       status_callback: bodyString(body, "StatusCallback") ?? service.status_callback,
+      fallback_url: bodyString(body, "FallbackUrl") ?? service.fallback_url,
     })!;
     return c.json(formatMessagingService(updated));
   });
