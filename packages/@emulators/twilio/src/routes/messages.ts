@@ -76,7 +76,10 @@ export function messageRoutes({ app, store }: RouteContext): void {
         uri: mediaUrl,
       });
     }
-    await dispatchMessageCallback(account, message.status, message);
+    // Real Twilio answers the create request first and delivers status
+    // callbacks asynchronously, so a slow callback receiver must not stall
+    // the send.
+    void dispatchMessageCallback(account, message.status, message);
     return c.json(formatMessage(message), 201);
   });
 

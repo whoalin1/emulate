@@ -173,6 +173,31 @@ describe("Twilio emulator", () => {
     expect(ts.messages.all()).toHaveLength(0);
   });
 
+  it("answers message creation without waiting for the status callback to settle", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => new Promise<Response>(() => {})),
+    );
+
+    const create = setup.app.request(`http://localhost/2010-04-01/Accounts/${DEFAULT_ACCOUNT_SID}/Messages.json`, {
+      method: "POST",
+      headers: formHeaders(),
+      body: formBody({
+        To: "+15550001111",
+        From: DEFAULT_PHONE_NUMBER,
+        Body: "No waiting",
+        StatusCallback: "http://app.local/twilio/slow-status",
+      }),
+    });
+    const winner = await Promise.race([
+      create.then((response) => ({ kind: "response" as const, response })),
+      new Promise<{ kind: "timeout" }>((resolve) => setTimeout(() => resolve({ kind: "timeout" }), 500)),
+    ]);
+    expect(winner.kind).toBe("response");
+    if (winner.kind !== "response") return;
+    expect(winner.response.status).toBe(201);
+  });
+
   it("dispatches signed message callbacks and captures deliveries", async () => {
     vi.stubGlobal(
       "fetch",
@@ -189,6 +214,7 @@ describe("Twilio emulator", () => {
       body: formBody({ To: "+15550001111", From: DEFAULT_PHONE_NUMBER, Body: "Callback" }),
     });
 
+    await vi.waitFor(() => expect(getTwilioStore(setup.store).webhookDeliveries.all()).toHaveLength(1));
     const delivery = getTwilioStore(setup.store).webhookDeliveries.all()[0];
     expect(delivery.event).toBe("message.queued");
     expect(delivery.request_headers["X-Twilio-Signature"]).toBeTruthy();
