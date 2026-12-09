@@ -202,8 +202,16 @@ export async function dispatchTwilioWebhook(
   let error: string | null = null;
 
   try {
+    // Connection overrides like #rp=5xx live in the fragment, but HTTP
+    // clients never send one, so the server validates the signature
+    // against the fragment-less URL it actually receives.
+    const parsed = new URL(url);
+    if (parsed.hash) {
+      parsed.hash = "";
+      requestUrl = parsed.toString();
+    }
     if (normalizedMethod === "GET") {
-      const parsedUrl = new URL(url);
+      const parsedUrl = new URL(requestUrl);
       for (const [key, value] of Object.entries(params)) parsedUrl.searchParams.append(key, value);
       requestUrl = parsedUrl.toString();
     }

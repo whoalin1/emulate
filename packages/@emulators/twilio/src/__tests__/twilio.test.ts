@@ -3,12 +3,14 @@ import {
   getTwilioStore,
   seedFromConfig,
   DEFAULT_ACCOUNT_SID,
+  DEFAULT_AUTH_TOKEN,
   DEFAULT_API_KEY_SID,
   DEFAULT_MESSAGING_SERVICE_SID,
   DEFAULT_PHONE_NUMBER,
   DEFAULT_VERIFY_SERVICE_SID,
 } from "../index.js";
 import { basicAuth, createTwilioTestApp, formBody, formHeaders } from "./helpers.js";
+import { signTwilioRequest } from "../helpers.js";
 
 describe("Twilio emulator", () => {
   let setup: ReturnType<typeof createTwilioTestApp>;
@@ -193,6 +195,28 @@ describe("Twilio emulator", () => {
     expect(delivery.event).toBe("message.queued");
     expect(delivery.request_headers["X-Twilio-Signature"]).toBeTruthy();
     expect(delivery.request_body.MessageStatus).toBe("queued");
+  });
+
+  it("signs status callbacks over the fragment-less URL the server receives", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("ok", { status: 200 })),
+    );
+    const number = getTwilioStore(setup.store).phoneNumbers.findOneBy("phone_number", DEFAULT_PHONE_NUMBER)!;
+    getTwilioStore(setup.store).phoneNumbers.update(number.id, {
+      status_callback: "http://app.local/twilio/status#rp=5xx",
+    });
+
+    await setup.app.request(`http://localhost/2010-04-01/Accounts/${DEFAULT_ACCOUNT_SID}/Messages.json`, {
+      method: "POST",
+      headers: formHeaders(),
+      body: formBody({ To: "+15550001111", From: DEFAULT_PHONE_NUMBER, Body: "Fragment" }),
+    });
+
+    const delivery = getTwilioStore(setup.store).webhookDeliveries.all()[0];
+    expect(delivery.url).toBe("http://app.local/twilio/status");
+    const expected = signTwilioRequest("http://app.local/twilio/status", delivery.request_body, DEFAULT_AUTH_TOKEN);
+    expect(delivery.request_headers["X-Twilio-Signature"]).toBe(expected);
   });
 
   it("simulates inbound SMS webhooks", async () => {
